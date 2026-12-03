@@ -133,7 +133,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 知识点<span className="text-swiss-red">背诵入口</span>
               </h2>
               <p className="mt-1.5 text-[11px] sm:text-xs font-mono leading-relaxed text-zinc-500 dark:text-zinc-400">
-                信号与系统 · 按章节拆分知识点 · 先自问，再看答案 · 自评正确率记录在服务端
+                信号与系统 + 生物电子学（801）· 26 章 407 个知识点 · 先自问，再看答案 · 自评正确率记录在服务端
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 bg-swiss-black dark:bg-zinc-100 text-white dark:text-swiss-black font-mono text-[11px] sm:text-xs font-bold px-3 py-1.5">

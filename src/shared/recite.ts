@@ -33,6 +33,11 @@ export interface ReciteSubjectContent {
   description: string;
   examLabel: string;
   status: ReciteSubjectStatus;
+  /**
+   * Whether every answer must contain at least one `$...$` formula.
+   * Defaults to true; text-heavy subjects may opt out.
+   */
+  requiresMathInAnswers?: boolean;
   /** Public attribution / provenance note shown at the bottom of the subject page. */
   sourceNote?: string;
   chapters: ReciteChapterContent[];
@@ -124,6 +129,8 @@ export interface ReciteSessionProgress {
 
 /** Revealed after an answer is recorded; the answer never appears in a deck payload. */
 export interface ReciteAnswerResult {
+  /** The attempt that produced this result; used to correct a known answer. */
+  attemptId: string;
   cardId: string;
   answer: string;
   cardState: ReciteCardState;

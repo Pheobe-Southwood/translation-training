@@ -86,6 +86,19 @@ export async function submitAnswer(
   return data.result;
 }
 
+export async function markAnswerUnknown(
+  attemptId: string
+): Promise<ReciteAnswerResult> {
+  const data = await request<{ result?: ReciteAnswerResult }>(
+    `/api/recite/answers/${encodeURIComponent(attemptId)}/mark-unknown`,
+    { method: 'POST', body: '{}' }
+  );
+  if (!data.result || typeof data.result.answer !== 'string') {
+    throw new ReciteApiError('改选结果异常，请稍后再试', 502);
+  }
+  return data.result;
+}
+
 export async function finishSession(sessionId: string): Promise<ReciteSessionSummary> {
   const data = await request<{ session?: ReciteSessionSummary }>(
     `/api/recite/sessions/${encodeURIComponent(sessionId)}/finish`,

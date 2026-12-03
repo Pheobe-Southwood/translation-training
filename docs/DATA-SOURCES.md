@@ -263,12 +263,22 @@ personal study are used. See also `public/legal/copyright.html`.
 
 ## Recitation bank (知识点背诵)
 
-The `信号与系统` recitation bank in `src/server/recite/bank-data.ts` was compiled
-from the 《信号与系统公式总结》 handout supplied for this project (25 pages,
-Bilibili author credit in the source PDF: 风中醉风) plus standard textbook
-results. The handout is a study aid that summarises formulas; the bank rewrites
-the cues/answers in original wording and does not redistribute the PDF itself.
+The recitation bank has two subjects.
 
-Access date: 2026-12-03. The original PDF is kept out of git; only the curated
-knowledge-point cards are committed. The app displays the attribution in the
-module footer and uses the content for non-commercial personal memorisation.
+- `信号与系统` (`src/server/recite/bank-data.ts`) was compiled from the
+  《信号与系统公式总结》 handout supplied for this project (25 pages, Bilibili
+  author credit in the source PDF: 风中醉风) plus standard textbook results.
+  The handout is a study aid that summarises formulas; the bank rewrites the
+  cues/answers in original wording and does not redistribute the PDF itself.
+- `生物电子学` (`src/server/recite/bank-bio.ts`) was compiled from the
+  《801 生物电子学部分考点总结（填空版）》 handout supplied for this project
+  (75 pages, 芝麻研途, 2027 清华生物医学工程考研初试). The source lists 270
+  knowledge points (142 `掌握`, 79 `熟悉`, 49 `了解`). They are preserved one
+  point per card and regrouped into 15 thematic chapters; formula-heavy answers
+  are rewritten in KaTeX/plain text, while the remaining answers are condensed
+  from the handout. The PDF itself is not redistributed.
+
+Access date: 2026-12-04 for the bio bank (signals bank: 2026-12-03). The original
+PDFs are kept out of git; only the curated knowledge-point cards are committed.
+The app displays the attribution in the module footer and uses the content for
+non-commercial personal memorisation.

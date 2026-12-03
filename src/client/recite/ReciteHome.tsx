@@ -173,7 +173,7 @@ export const ReciteHome: React.FC<ReciteHomeProps> = ({ onBack, onStartChapter }
         </div>
       </div>
 
-      {/* Subject switcher (one subject today, built for more) */}
+      {/* Subject switcher (signals + bioelectronics, extensible) */}
       <div className="border-2 border-swiss-black bg-white dark:border-zinc-700 dark:bg-zinc-900">
         <div className="flex items-center justify-between gap-2 border-b-2 border-swiss-black px-4 py-3 dark:border-zinc-700">
           <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-600 dark:text-zinc-300">

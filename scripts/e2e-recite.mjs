@@ -3,11 +3,13 @@
  * End-to-end checks for the 知识点背诵 module.
  *
  * Two layers:
- *  1. API: auth gate, subject/chapter/deck projection, answer recording,
- *     idempotent retries, stats, session finish, per-user isolation.
+ *  1. API: auth gate, both subjects (including 270 bio points), subject/chapter/deck
+ *     projection, answer recording, correction to “不知道”, idempotent retries,
+ *     stats, session finish, per-user isolation.
  *  2. Mobile UI (Playwright): the signed-in homepage entry leads to the mobile
- *     recitation flow; the answer is absent before self-assessment and the
- *     revealed answer renders KaTeX math.
+ *     recitation flow; the answer is absent before self-assessment, the revealed
+ *     answer renders KaTeX math, subject switching works, and a known answer can
+ *     be corrected to unknown.
  *
  * CI: E2E_BASE_URL=http://127.0.0.1:8890 E2E_MODE=mock E2E_INVITE_CODE=tt8888
  */
@@ -80,6 +82,11 @@ async function apiFlow() {
   assert(subject.cardCount >= 120, `expected >= 120 cards, got ${subject.cardCount}`);
   assert(subject.chapterCount >= 10, `expected >= 10 chapters, got ${subject.chapterCount}`);
   assert(subject.stats.attempts === 0, 'fresh user should have zero attempts');
+
+  const bio = subjects.find((item) => item.id === 'biomedical-electronics');
+  assert(bio && bio.status === 'available', 'biomedical-electronics subject should be available');
+  assert.strictEqual(bio.cardCount, 270, `bio subject should keep all 270 source points, got ${bio.cardCount}`);
+  assert.strictEqual(bio.chapterCount, 15, `bio subject should have 15 chapters, got ${bio.chapterCount}`);
 
   const detail = await expectOk(`/api/recite/subjects/${subject.id}`, { token: user.token });
   assert(Array.isArray(detail.chapters) && detail.chapters.length >= 10);
@@ -175,6 +182,72 @@ async function apiFlow() {
   assert.strictEqual(after.recentSessions.length, 1);
   assert.strictEqual(after.recentSessions[0].id, sessionId);
 
+  // Bioelectronics subject: every one of the 270 points is present, and a
+  // recorded “知道” can be corrected to “不知道” without inflating attempts.
+  const bioDetail = await expectOk(`/api/recite/subjects/${bio.id}`, { token: user.token });
+  assert.strictEqual(bioDetail.chapters.length, 15);
+  assert.strictEqual(
+    bioDetail.chapters.reduce((total, item) => total + item.cardCount, 0),
+    270,
+    'bio chapters should add up to 270 cards'
+  );
+  assert(!JSON.stringify(bioDetail).includes('"answer"'), 'bio detail must not include answers');
+  const bioChapter = bioDetail.chapters[0];
+  const bioDeckPayload = await expectOk(
+    `/api/recite/subjects/${bio.id}/chapters/${bioChapter.id}/deck`,
+    { token: user.token }
+  );
+  const bioDeck = bioDeckPayload.deck;
+  assert(bioDeck && bioDeck.cards.length === bioChapter.cardCount);
+  assert(!JSON.stringify(bioDeck).includes('"answer"'), 'bio deck must not include answers');
+
+  const bioSession = newId();
+  const bioCard = bioDeck.cards[0];
+  const bioAttempt = newId();
+  const bioAnswer = await expectOk('/api/recite/answers', {
+    method: 'POST',
+    token: user.token,
+    body: JSON.stringify({
+      subjectId: bio.id,
+      cardId: bioCard.id,
+      attemptId: bioAttempt,
+      sessionId: bioSession,
+      known: true,
+    }),
+  });
+  assert.strictEqual(bioAnswer.result.session.knownCount, 1);
+  assert.strictEqual(bioAnswer.result.subjectStats.accuracy, 1);
+
+  const corrected = await expectOk(`/api/recite/answers/${bioAttempt}/mark-unknown`, {
+    method: 'POST',
+    token: user.token,
+    body: '{}',
+  });
+  assert.strictEqual(corrected.result.attemptId, bioAttempt);
+  assert.strictEqual(corrected.result.cardState.attempts, 1, 'correction must not create a new attempt');
+  assert.strictEqual(corrected.result.cardState.knownCount, 0);
+  assert.strictEqual(corrected.result.cardState.unknownCount, 1);
+  assert.strictEqual(corrected.result.session.answeredCount, 1);
+  assert.strictEqual(corrected.result.session.knownCount, 0);
+  assert.strictEqual(corrected.result.subjectStats.attempts, 1);
+  assert.strictEqual(corrected.result.subjectStats.knownAttempts, 0);
+  assert.strictEqual(corrected.result.subjectStats.accuracy, 0);
+
+  const correctedAgain = await expectOk(`/api/recite/answers/${bioAttempt}/mark-unknown`, {
+    method: 'POST',
+    token: user.token,
+    body: '{}',
+  });
+  assert.strictEqual(correctedAgain.result.cardState.attempts, 1, 'idempotent correction must not double count');
+  assert.strictEqual(correctedAgain.result.cardState.unknownCount, 1);
+
+  const foreignCorrection = await api(`/api/recite/answers/${bioAttempt}/mark-unknown`, {
+    method: 'POST',
+    token: other.token,
+    body: '{}',
+  });
+  assert.strictEqual(foreignCorrection.response.status, 404, "a different user must not correct another user's answer");
+
   // Per-user isolation: the second user sees nothing from the first user.
   const otherSubjects = await expectOk('/api/recite/subjects', { token: other.token });
   assert.strictEqual(otherSubjects.subjects[0].stats.attempts, 0);
@@ -246,6 +319,19 @@ async function uiFlow(user, subject, chapter) {
     await page.screenshot({ path: path.join(SHOTS, 'recite-02-home-mobile.png'), fullPage: true });
     log('recitation home rendered');
 
+    // Multi-subject switcher: bioelectronics is discoverable and has chapters.
+    const bioSubject = page.locator('[data-recite-subject="biomedical-electronics"]').first();
+    await bioSubject.waitFor({ state: 'visible', timeout: 10_000 });
+    await bioSubject.click();
+    await page.locator('[data-recite-chapter^="bio-"]').first().waitFor({ timeout: 30_000 });
+    assert(
+      (await page.locator('[data-recite-chapter^="bio-"]').count()) === 15,
+      'bioelectronics should expose 15 chapters'
+    );
+    log('bioelectronics subject switch ok');
+    await page.locator('[data-recite-subject="signals-systems"]').first().click();
+    await page.locator(`[data-recite-chapter="${chapter.id}"]`).first().waitFor({ timeout: 30_000 });
+
     await page.locator(`[data-recite-chapter="${chapter.id}"]`).first().click();
     const card = page.locator('[data-recite-card]').first();
     await card.waitFor({ state: 'visible', timeout: 30_000 });
@@ -264,6 +350,23 @@ async function uiFlow(user, subject, chapter) {
     await page.locator('.recite-math .katex').first().waitFor({ timeout: 20_000 });
     await page.screenshot({ path: path.join(SHOTS, 'recite-04-answer-mobile.png') });
     log('answer revealed and KaTeX rendered');
+
+    // Correct “知道” to “不知道” before moving on. The badge and counters update
+    // in place, and the correction control disappears once the selection is unknown.
+    const markUnknown = page.locator('[data-recite-action="mark-unknown"]').first();
+    await markUnknown.waitFor({ state: 'visible', timeout: 10_000 });
+    await markUnknown.click();
+    await page.waitForFunction(
+      () => document.body.innerText.includes('你的选择：不知道'),
+      null,
+      { timeout: 20_000 }
+    );
+    assert(
+      (await page.locator('[data-recite-action="mark-unknown"]').count()) === 0,
+      'correction control should disappear after switching to unknown'
+    );
+    await page.screenshot({ path: path.join(SHOTS, 'recite-04b-corrected-mobile.png') });
+    log('known answer corrected to unknown');
 
     const firstCardId = await card.getAttribute('data-recite-card');
     await page.getByRole('button', { name: /下一题|完成本轮/ }).click();

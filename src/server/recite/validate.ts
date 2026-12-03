@@ -76,7 +76,7 @@ export function validateReciteBank(bank: ReciteSubjectContent[]): string[] {
         if (TITLE_FORMULA_CHARS.test(card.title)) {
           errors.push(`${cardLabel}: title contains a formula character: ${card.title}`);
         }
-        if (!card.answer.includes('$')) {
+        if (subject.requiresMathInAnswers !== false && !card.answer.includes('$')) {
           errors.push(`${cardLabel}: answer contains no math`);
         }
         if (card.answer.length > 3000) {

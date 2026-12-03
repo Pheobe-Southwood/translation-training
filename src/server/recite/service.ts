@@ -234,6 +234,34 @@ function validateAnswerInput(input: ReciteAnswerRequest): void {
   }
 }
 
+type FoundCard = NonNullable<ReturnType<typeof findCard>>;
+
+function buildAnswerResult(
+  userId: string,
+  ref: FoundCard,
+  attemptId: string,
+  sessionRow: ReciteSessionRow
+): ReciteAnswerResult {
+  const states = statesFor(userId, ref.subject.id);
+  const thisCardState = reciteStore.getCardState(userId, ref.card.id);
+  const chapterStats = buildStats(ref.chapter.cards, states);
+  const subjectStats = buildStats(flattenCards(ref.subject.id), states);
+
+  return {
+    attemptId,
+    cardId: ref.card.id,
+    answer: ref.card.answer,
+    cardState: cardState(thisCardState),
+    chapterStats,
+    subjectStats,
+    session: {
+      id: sessionRow.id,
+      answeredCount: sessionRow.answered_count,
+      knownCount: sessionRow.known_count,
+    },
+  };
+}
+
 export function answer(
   userId: string,
   input: ReciteAnswerRequest
@@ -252,23 +280,30 @@ export function answer(
     throw err;
   }
 
-  const states = statesFor(userId, ref.subject.id);
-  const thisCardState = reciteStore.getCardState(userId, ref.card.id);
-  const chapterStats = buildStats(ref.chapter.cards, states);
-  const subjectStats = buildStats(flattenCards(ref.subject.id), states);
+  return buildAnswerResult(userId, ref, input.attemptId, sessionRow);
+}
 
-  return {
-    cardId: ref.card.id,
-    answer: ref.card.answer,
-    cardState: cardState(thisCardState),
-    chapterStats,
-    subjectStats,
-    session: {
-      id: sessionRow.id,
-      answeredCount: sessionRow.answered_count,
-      knownCount: sessionRow.known_count,
-    },
-  };
+/**
+ * Change one already recorded “知道” answer to “不知道”.
+ *
+ * The original attempt is corrected in place, so it must not increase the
+ * attempt count. Unknown answers are a no-op, which makes the endpoint safe to
+ * retry after a lost response.
+ */
+export function markAnswerUnknown(userId: string, attemptId: string): ReciteAnswerResult {
+  if (typeof attemptId !== 'string' || !ID_PATTERN.test(attemptId)) {
+    throw new ReciteBadRequestError('attemptId 格式无效');
+  }
+  const attempt = reciteStore.getAttempt(userId, attemptId);
+  if (!attempt) throw new ReciteNotFoundError('答题记录不存在');
+  const ref = findCard(attempt.subject_id, attempt.card_id);
+  if (!ref) throw new ReciteNotFoundError('知识点不存在');
+
+  const updated = reciteStore.markAttemptUnknown(userId, attemptId, Date.now());
+  if (!updated) throw new ReciteNotFoundError('答题记录不存在');
+  const sessionRow = reciteStore.getSession(userId, attempt.session_id);
+  if (!sessionRow) throw new ReciteNotFoundError('背诵会话不存在');
+  return buildAnswerResult(userId, ref, attemptId, sessionRow);
 }
 
 export function finishSession(userId: string, sessionId: string): ReciteSessionSummary {

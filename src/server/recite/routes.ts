@@ -11,6 +11,7 @@ import {
   getDeck,
   getSubjectDetail,
   listSubjectSummaries,
+  markAnswerUnknown,
 } from './service.js';
 
 type Handler = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown> | unknown;
@@ -116,6 +117,25 @@ export function registerReciteRoutes(app: FastifyInstance): void {
         known: body.known,
       };
       return { result: answer(userId, payload) };
+    })
+  );
+
+  app.post(
+    '/api/recite/answers/:attemptId/mark-unknown',
+    safe(async (request, reply) => {
+      const userId = userIdOrNull(request, reply);
+      if (!userId) return;
+
+      const gate = answerLimiter.consume(userId);
+      if (!gate.allowed) {
+        return reply
+          .code(429)
+          .header('Retry-After', String(gate.retryAfterSec))
+          .send({ error: '答题操作过于频繁，请稍后再试' });
+      }
+
+      const { attemptId } = request.params as { attemptId: string };
+      return { result: markAnswerUnknown(userId, attemptId) };
     })
   );
 

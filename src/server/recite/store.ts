@@ -17,6 +17,17 @@ export interface ReciteCardStateRow {
   last_answered_at: number;
 }
 
+export interface ReciteAttemptRow {
+  id: string;
+  user_id: string;
+  subject_id: string;
+  chapter_id: string;
+  card_id: string;
+  session_id: string;
+  known: number;
+  answered_at: number;
+}
+
 export interface ReciteSessionRow {
   id: string;
   user_id: string;
@@ -274,6 +285,78 @@ class ReciteStore {
 
       this.db.exec('COMMIT');
       return { inserted: true, session };
+    } catch (err) {
+      try {
+        this.db.exec('ROLLBACK');
+      } catch {
+        // The transaction may already be closed by a thrown statement.
+      }
+      throw err;
+    }
+  }
+
+  public getAttempt(userId: string, attemptId: string): ReciteAttemptRow | null {
+    const row = this.db
+      .prepare('SELECT * FROM recite_attempts WHERE id = ? AND user_id = ?')
+      .get(attemptId, userId) as unknown as ReciteAttemptRow | undefined;
+    return row ?? null;
+  }
+
+  /**
+   * Correct one recorded “知道” answer to “不知道”.
+   *
+   * This is a correction, not a new attempt: the attempt row keeps its original
+   * timestamp, attempts stay unchanged, and the known/unknown counters are moved
+   * from known to unknown. The operation is idempotent and transactional so a
+   * double click or retried request cannot flip the counters twice.
+   */
+  public markAttemptUnknown(
+    userId: string,
+    attemptId: string,
+    correctedAt: number
+  ): ReciteAttemptRow | null {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const row = this.db
+        .prepare('SELECT * FROM recite_attempts WHERE id = ? AND user_id = ?')
+        .get(attemptId, userId) as unknown as ReciteAttemptRow | undefined;
+      if (!row) {
+        this.db.exec('COMMIT');
+        return null;
+      }
+      if (row.known === 0) {
+        this.db.exec('COMMIT');
+        return row;
+      }
+
+      this.db
+        .prepare(
+          'UPDATE recite_attempts SET known = 0 WHERE id = ? AND user_id = ? AND known = 1'
+        )
+        .run(attemptId, userId);
+
+      this.db
+        .prepare(
+          `UPDATE recite_card_states
+           SET last_known = 0,
+               known_count = CASE WHEN known_count > 0 THEN known_count - 1 ELSE 0 END,
+               unknown_count = unknown_count + 1,
+               last_answered_at = ?
+           WHERE user_id = ? AND card_id = ?`
+        )
+        .run(correctedAt, userId, row.card_id);
+
+      this.db
+        .prepare(
+          `UPDATE recite_sessions
+           SET updated_at = ?,
+               known_count = CASE WHEN known_count > 0 THEN known_count - 1 ELSE 0 END
+           WHERE id = ? AND user_id = ?`
+        )
+        .run(correctedAt, row.session_id, userId);
+
+      this.db.exec('COMMIT');
+      return { ...row, known: 0 };
     } catch (err) {
       try {
         this.db.exec('ROLLBACK');

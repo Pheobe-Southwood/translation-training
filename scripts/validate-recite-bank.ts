@@ -4,7 +4,7 @@ import { validateReciteBank } from '../src/server/recite/validate.js';
 import type { ReciteCardContent } from '../src/shared/recite.js';
 
 /**
- * CI validator for the 信号与系统 背诵 bank.
+ * CI validator for the recitation banks (信号与系统 and 801 生物电子学).
  *
  * Structural rules live in `src/server/recite/validate.ts` so the runtime and
  * CI enforce the same contract. This script adds the part the runtime should
@@ -71,8 +71,24 @@ const chapters = RECITE_BANK.flatMap((subject) => subject.chapters);
 const available = RECITE_BANK.filter((subject) => subject.status === 'available');
 
 if (available.length === 0) errors.push('no available subject');
-if (chapters.length < 10) errors.push(`expected >= 10 chapters, got ${chapters.length}`);
-if (cards.length < 120) errors.push(`expected >= 120 cards, got ${cards.length}`);
+if (chapters.length < 25) errors.push(`expected >= 25 chapters, got ${chapters.length}`);
+if (cards.length < 400) errors.push(`expected >= 400 cards, got ${cards.length}`);
+
+// Coverage guard for the 801 bioelectronics bank: the source handout contains
+// exactly 270 tagged knowledge points, and none may be dropped when the bank is
+// reorganised into thematic chapters.
+const bio = available.find((subject) => subject.id === 'biomedical-electronics');
+if (!bio) {
+  errors.push('biomedical-electronics subject is missing');
+} else {
+  if (bio.chapters.length !== 15) {
+    errors.push(`biomedical-electronics: expected 15 chapters, got ${bio.chapters.length}`);
+  }
+  const bioCards = bio.chapters.reduce((total, chapter) => total + chapter.cards.length, 0);
+  if (bioCards !== 270) {
+    errors.push(`biomedical-electronics: expected 270 cards, got ${bioCards}`);
+  }
+}
 for (const chapter of chapters) {
   if (chapter.cards.length < 3) {
     errors.push(`${chapter.id}: chapter has fewer than 3 cards`);

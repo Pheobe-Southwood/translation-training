@@ -3,6 +3,7 @@ import type {
   ReciteChapterContent,
   ReciteCardContent,
 } from '../../shared/recite.js';
+import { BIOELECTRONICS_RECITE_SUBJECT } from './bank-bio.js';
 
 /**
  * 知识点背诵内容库（信号与系统）。
@@ -1320,4 +1321,7 @@ export const SIGNALS_RECITE_SUBJECT: ReciteSubjectContent = {
   chapters: SIGNALS_RECITE_CHAPTERS,
 };
 
-export const RECITE_BANK: ReciteSubjectContent[] = [SIGNALS_RECITE_SUBJECT];
+export const RECITE_BANK: ReciteSubjectContent[] = [
+  SIGNALS_RECITE_SUBJECT,
+  BIOELECTRONICS_RECITE_SUBJECT,
+];

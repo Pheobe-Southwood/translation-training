@@ -8,6 +8,7 @@ import {
   RefreshCw,
   RotateCcw,
   Target,
+  Undo2,
   X,
 } from 'lucide-react';
 import type {
@@ -15,7 +16,7 @@ import type {
   ReciteCardPrompt,
   ReciteDeck,
 } from '../../shared/recite.js';
-import { fetchDeck, finishSession, submitAnswer } from './api.js';
+import { fetchDeck, finishSession, markAnswerUnknown, submitAnswer } from './api.js';
 import { MathContent } from './MathContent.js';
 import { formatPercent } from './format.js';
 
@@ -49,6 +50,7 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
   const [selected, setSelected] = useState<Choice | null>(null);
   const [answer, setAnswer] = useState<ReciteAnswerResult | null>(null);
   const [pendingChoice, setPendingChoice] = useState<Choice | null>(null);
+  const [correcting, setCorrecting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [submitError, setSubmitError] = useState('');
@@ -66,6 +68,7 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
     setSelected(null);
     setAnswer(null);
     setSubmitError('');
+    setCorrecting(false);
     attemptIdRef.current = null;
   }, []);
 
@@ -141,6 +144,26 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
       setSubmitError(err instanceof Error ? err.message : '答题记录提交失败，请重试');
     } finally {
       setPendingChoice(null);
+    }
+  };
+
+  const handleMarkUnknown = async () => {
+    if (!answer || selected !== 'known' || correcting) return;
+    setCorrecting(true);
+    setSubmitError('');
+    try {
+      const result = await markAnswerUnknown(answer.attemptId);
+      setAnswer(result);
+      setSelected('unknown');
+      setRoundKnown((count) => Math.max(0, count - 1));
+      setRoundUnknown((count) => count + 1);
+      setWrongIds((ids) =>
+        ids.includes(result.cardId) ? ids : [...ids, result.cardId]
+      );
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : '改选失败，请重试');
+    } finally {
+      setCorrecting(false);
     }
   };
 
@@ -443,15 +466,33 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
               <Check className="h-3.5 w-3.5 text-emerald-500" />
               ANSWER // 参考答案
             </span>
-            <span
-              className={`px-2 py-0.5 font-mono text-[10px] font-black ${
-                selected === 'known'
-                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                  : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-              }`}
-            >
-              你的选择：{selected === 'known' ? '知道' : '不知道'}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {selected === 'known' && (
+                <button
+                  type="button"
+                  data-recite-action="mark-unknown"
+                  onClick={() => void handleMarkUnknown()}
+                  disabled={correcting}
+                  className="inline-flex items-center gap-1 border border-zinc-300 bg-white px-2 py-1 font-mono text-[10px] font-bold text-zinc-600 transition-colors hover:border-swiss-red hover:text-swiss-red disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-swiss-red dark:hover:text-swiss-red"
+                >
+                  {correcting ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Undo2 className="h-3 w-3" />
+                  )}
+                  {correcting ? '改选中' : '改为不知道'}
+                </button>
+              )}
+              <span
+                className={`px-2 py-0.5 font-mono text-[10px] font-black ${
+                  selected === 'known'
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                    : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                }`}
+              >
+                你的选择：{selected === 'known' ? '知道' : '不知道'}
+              </span>
+            </div>
           </div>
 
           <MathContent text={answer.answer} />
@@ -475,7 +516,8 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
             <button
               type="button"
               onClick={handleNext}
-              className="flex min-h-[56px] w-full items-center justify-center gap-2 bg-swiss-black px-4 py-3 font-mono text-sm font-black text-white transition-colors hover:bg-swiss-red active:scale-[0.99] dark:bg-zinc-100 dark:text-swiss-black dark:hover:bg-swiss-red dark:hover:text-white"
+              disabled={correcting}
+              className="flex min-h-[56px] w-full items-center justify-center gap-2 bg-swiss-black px-4 py-3 font-mono text-sm font-black text-white transition-colors hover:bg-swiss-red active:scale-[0.99] disabled:opacity-60 dark:bg-zinc-100 dark:text-swiss-black dark:hover:bg-swiss-red dark:hover:text-white"
             >
               {index + 1 < total ? '下一题' : '完成本轮'}
               <ChevronRight className="h-4 w-4" />
