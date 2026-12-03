@@ -1,9 +1,9 @@
 import React from 'react';
-import { History, LogOut, Swords, User, Sun, Moon, Eye } from 'lucide-react';
+import { BookOpenCheck, History, LogOut, Swords, User, Sun, Moon, Eye } from 'lucide-react';
 
 interface SwissHeaderProps {
   currentView: string;
-  onNavigate: (view: 'home' | 'solo' | 'pvp-lobby' | 'history') => void;
+  onNavigate: (view: 'home' | 'solo' | 'pvp-lobby' | 'history' | 'recite') => void;
   nickname: string;
   username?: string;
   onChangeNickname: () => void;
@@ -47,7 +47,7 @@ export const SwissHeader: React.FC<SwissHeaderProps> = ({
         </div>
 
         {/* Center navigation hints (Desktop) */}
-        <div className="hidden md:flex items-center gap-4 lg:gap-6 font-mono text-xs uppercase font-semibold">
+        <div className="hidden lg:flex items-center gap-3 xl:gap-5 font-mono text-xs uppercase font-semibold">
           {spectatorMode ? (
             <span className="px-3 py-1.5 border border-blue-600 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 flex items-center gap-1.5 font-bold">
               <Eye className="w-3.5 h-3.5" />
@@ -75,6 +75,17 @@ export const SwissHeader: React.FC<SwissHeaderProps> = ({
               >
                 <Swords className="w-3.5 h-3.5" />
                 PVP 对战
+              </button>
+              <button
+                onClick={() => onNavigate('recite')}
+                className={`px-3 py-1.5 border flex items-center gap-1.5 transition-all ${
+                  currentView === 'recite'
+                    ? 'bg-swiss-red text-white border-swiss-red'
+                    : 'border-transparent hover:border-swiss-black dark:hover:border-zinc-700 text-swiss-black dark:text-zinc-300'
+                }`}
+              >
+                <BookOpenCheck className="w-3.5 h-3.5" />
+                知识点背诵
               </button>
               <button
                 onClick={() => onNavigate('history')}

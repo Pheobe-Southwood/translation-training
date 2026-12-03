@@ -30,16 +30,18 @@ export interface HistoryRow {
   pvp_details_json: string | null;
 }
 
+/** Shared SQLite file. Feature modules open their own connection to the same file. */
+export const APP_DB_PATH = path.resolve(process.cwd(), 'data', 'app.db');
+
 class AppDatabase {
   private db: DatabaseSync;
 
   constructor() {
-    const dataDir = path.resolve(process.cwd(), 'data');
+    const dataDir = path.dirname(APP_DB_PATH);
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
-    const dbPath = path.join(dataDir, 'app.db');
-    this.db = new DatabaseSync(dbPath);
+    this.db = new DatabaseSync(APP_DB_PATH);
 
     this.initSchema();
   }

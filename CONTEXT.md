@@ -52,3 +52,13 @@ This document defines the core domain concepts, entities, and ubiquitous languag
 - **Spectate Ticket (观战凭证)**: A signed, expiring credential bound to one room code and embedded in a spectate link. It authorises watching a single room without an account, and grants nothing else.
 - **Player Profile (选手标识)**: A lightweight nickname chosen by the user for PVP representation and local session history tracking.
 - **Session Record (练习档案)**: A historical log of completed solo sessions or PVP matches, recording the date, exam year, translation direction, individual segment translations, scores, and critiques.
+
+### 6. 知识点背诵 (Recitation)
+
+- **Recitation Module (知识点背诵模块)**: An independent study feature mounted on the existing site behind the same login. It has its own content bank, API routes, SQLite tables and lazily loaded client bundle; it does not read or write translation/PVP data, and a failure in its content bank must not take down the translation site.
+- **Recitation Subject (背诵科目)**: The top-level grouping of a memorisation curriculum. The first subject is `signals-systems` (`信号与系统`); the data model supports more subjects, and unavailable subjects may be listed as `coming-soon`.
+- **Recitation Chapter (背诵章节)**: A subject is divided into chapters (currently 11: maths, energy/power, impulse signals, convolution, time-domain analysis, Fourier series, Fourier transform, communication/sampling, Laplace, z-transform, system functions/stability/state equations). Each chapter has an order index and a set of cards.
+- **Knowledge Point Card (知识点卡)**: One memorisation prompt. The cue is only the knowledge-point name; formulas and key facts are deliberately withheld until the learner answers. The answer is a Markdown-lite document with KaTeX math.
+- **Self-assessment (知道 / 不知道)**: The learner's binary recall judgement. "知道" means the formula/conclusion could be recalled; "不知道" means it could not. It is not a machine-graded answer.
+- **Recitation Session (背诵会话)**: One pass through the cards of a chapter. Each answer is recorded immediately; a session aggregates answered/known counts and can be finished to record its completion time.
+- **Recitation Record (背诵记录)**: Server-side per-answer events, per-card latest state and per-session aggregates. Accuracy is computed as the cumulative count of "知道" answers divided by all recorded answers; mastery is based on the latest answer for each card.

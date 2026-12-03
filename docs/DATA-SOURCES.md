@@ -260,3 +260,15 @@ taken directly from the source (`web`) or minimally adjusted (`web-completed`).
 The upstream pages' per-question analysis and other editorial content are not
 redistributed; only the English passage and the Chinese translation needed for
 personal study are used. See also `public/legal/copyright.html`.
+
+## Recitation bank (知识点背诵)
+
+The `信号与系统` recitation bank in `src/server/recite/bank-data.ts` was compiled
+from the 《信号与系统公式总结》 handout supplied for this project (25 pages,
+Bilibili author credit in the source PDF: 风中醉风) plus standard textbook
+results. The handout is a study aid that summarises formulas; the bank rewrites
+the cues/answers in original wording and does not redistribute the PDF itself.
+
+Access date: 2026-12-03. The original PDF is kept out of git; only the curated
+knowledge-point cards are committed. The app displays the attribution in the
+module footer and uses the content for non-commercial personal memorisation.

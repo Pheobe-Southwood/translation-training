@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import type { AuthUser, PvpRoomState, TranslationDirection } from '../shared/types.js';
 import { SwissHeader } from './components/SwissHeader.js';
 import { SiteFooter } from './components/SiteFooter.js';
@@ -25,6 +25,8 @@ import {
   type AppTheme,
 } from './utils/storage.js';
 import type { PvpSocket } from './utils/pvpSocket.js';
+
+const ReciteView = lazy(() => import('./recite/ReciteView.js'));
 
 interface SpectateRoute {
   ticket?: string;
@@ -56,7 +58,9 @@ export const App: React.FC = () => {
   const [theme, setTheme] = useState<AppTheme>(() => getStoredTheme());
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => getStoredUser());
-  const [currentView, setCurrentView] = useState<'home' | 'solo' | 'pvp-lobby' | 'pvp-match' | 'history'>('home');
+  const [currentView, setCurrentView] = useState<
+    'home' | 'solo' | 'pvp-lobby' | 'pvp-match' | 'history' | 'recite'
+  >('home');
   /**
    * Canonical paper id (`2024-translation`, `2004-cloze`, `2004-reading-2`).
    * A year alone is no longer unique now that one year has several papers.
@@ -288,6 +292,11 @@ export const App: React.FC = () => {
             onStartSolo={handleStartSolo}
             onEnterPvpLobby={handleEnterPvpLobby}
             onViewHistory={() => setCurrentView('history')}
+            onEnterRecite={
+              isAuthenticated === true && !isSpectateMode
+                ? () => setCurrentView('recite')
+                : undefined
+            }
           />
         )}
 
@@ -327,6 +336,19 @@ export const App: React.FC = () => {
 
         {currentView === 'history' && (
           <HistoryView onBack={() => setCurrentView('home')} />
+        )}
+
+        {currentView === 'recite' && (
+          <Suspense
+            fallback={
+              <div className="mx-auto flex min-h-[50vh] max-w-3xl items-center justify-center gap-2 px-4 font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="h-2 w-2 animate-pulse bg-swiss-red" />
+                加载知识点背诵模块…
+              </div>
+            }
+          >
+            <ReciteView onBack={() => setCurrentView('home')} />
+          </Suspense>
         )}
           </>
         )}

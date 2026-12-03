@@ -27,6 +27,8 @@ import { DEFAULT_DIRECTION, parseDirection } from '../shared/direction.js';
 import type { ExamBank } from '../shared/types.js';
 import { checkNickname } from './moderation.js';
 import { SlidingWindowLimiter, clientIp, auditLog } from './rateLimit.js';
+import { registerReciteRoutes } from './recite/routes.js';
+import { exportUserData as exportReciteUserData } from './recite/service.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -448,6 +450,11 @@ async function main() {
     };
   });
 
+  // --- 知识点背诵 (independent module) ---
+  // Registered after the auth hook above, so every /api/recite/* request is
+  // already authenticated and carries req.user.
+  registerReciteRoutes(app);
+
   // --- User Profile APIs ---
   app.post('/api/user/nickname', async (req, reply) => {
     const ip = clientIp(req);
@@ -509,10 +516,25 @@ async function main() {
     reply
       .type('application/json; charset=utf-8')
       .header('Content-Disposition', 'attachment; filename="translation-training-account.json"');
+
+    // Recitation is an independent feature: a broken content bank must not stop
+    // the account-data export that the privacy policy promises.
+    let recite: unknown;
+    try {
+      recite = exportReciteUserData(req.user!.userId);
+    } catch (err) {
+      app.log.error(
+        { event: 'recite.export.failed' },
+        err instanceof Error ? err.stack : String(err)
+      );
+      recite = { error: '知识点背诵数据暂时无法导出' };
+    }
+
     return {
       exportedAt: new Date().toISOString(),
       ...exported,
-      notes: '本文件包含你的账号资料与练习记录，请妥善保管。',
+      recite,
+      notes: '本文件包含你的账号资料、翻译练习记录与知识点背诵记录，请妥善保管。',
     };
   });
 

@@ -1,5 +1,14 @@
 import React from 'react';
-import { ArrowRight, Dices, Swords, Trophy, Languages, FileText, BookOpen } from 'lucide-react';
+import {
+  ArrowRight,
+  Dices,
+  Swords,
+  Trophy,
+  Languages,
+  FileText,
+  BookOpen,
+  BookOpenCheck,
+} from 'lucide-react';
 import type { ExamBank, TranslationDirection } from '../../shared/types.js';
 import { directionLabel } from '../../shared/direction.js';
 import {
@@ -22,6 +31,8 @@ interface HomeViewProps {
   onStartSolo: (examId: string, direction: TranslationDirection) => void;
   onEnterPvpLobby: (examId: string, direction: TranslationDirection) => void;
   onViewHistory: () => void;
+  /** 登录后显示；浏览观战模式不显示。 */
+  onEnterRecite?: () => void;
 }
 
 const BANK_ICONS: Record<ExamBank, React.ReactNode> = {
@@ -37,6 +48,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onStartSolo,
   onEnterPvpLobby,
   onViewHistory,
+  onEnterRecite,
 }) => {
   const {
     catalogs,
@@ -106,6 +118,53 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </a>
         。
       </div>
+
+      {/* 知识点背诵入口：登录后可见，与翻译/PVP 功能完全独立 */}
+      {onEnterRecite && (
+        <button
+          type="button"
+          data-recite-entry="1"
+          onClick={onEnterRecite}
+          className="group w-full border-2 sm:border-4 border-swiss-black dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-[6px_6px_0px_0px_#09090b] dark:shadow-[6px_6px_0px_0px_#000000] text-left transition-transform active:scale-[0.995]"
+        >
+          <div className="flex items-stretch">
+            <div className="hidden sm:flex w-16 shrink-0 items-center justify-center bg-swiss-red text-white">
+              <BookOpenCheck className="w-7 h-7" />
+            </div>
+            <div className="min-w-0 flex-1 p-4 sm:p-6">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <span className="flex sm:hidden h-5 w-5 items-center justify-center bg-swiss-red text-white">
+                  <BookOpenCheck className="w-3 h-3" />
+                </span>
+                <span className="font-mono text-[10px] sm:text-xs font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                  KNOWLEDGE POINT RECITATION
+                </span>
+                <span className="border border-swiss-red px-1.5 py-0.5 font-mono text-[9px] font-black uppercase text-swiss-red">
+                  NEW
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-swiss-black dark:text-zinc-100">
+                知识点<span className="text-swiss-red">背诵入口</span>
+              </h2>
+              <p className="mt-1.5 text-[11px] sm:text-xs font-mono leading-relaxed text-zinc-500 dark:text-zinc-400">
+                信号与系统 · 按章节拆分知识点 · 先自问，再看答案 · 自评正确率记录在服务端
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 bg-swiss-black dark:bg-zinc-100 text-white dark:text-swiss-black font-mono text-[11px] sm:text-xs font-bold px-3 py-1.5">
+                  进入背诵
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+                <span className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                  手机端优先 · 知道 / 不知道 · 即时公布答案
+                </span>
+              </div>
+            </div>
+            <div className="hidden md:flex w-20 shrink-0 items-center justify-center border-l-2 border-swiss-black dark:border-zinc-700">
+              <ArrowRight className="w-6 h-6 text-zinc-300 transition-colors group-hover:text-swiss-red dark:text-zinc-600" />
+            </div>
+          </div>
+        </button>
+      )}
 
       {/* Question Bank Switcher */}
       <div className="border-2 sm:border-4 border-swiss-black dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-[6px_6px_0px_0px_#09090b] dark:shadow-[6px_6px_0px_0px_#000000]">

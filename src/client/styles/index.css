@@ -65,3 +65,23 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Recitation module: long display formulas scroll horizontally instead of
+   forcing the whole page wider on a phone. */
+.recite-math .katex {
+  font-size: 1.03em;
+}
+
+.recite-math .katex-display {
+  margin: 0;
+  max-width: 100%;
+}
+
+.recite-math-display {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.recite-math-display .katex-display > .katex {
+  white-space: nowrap;
+}
