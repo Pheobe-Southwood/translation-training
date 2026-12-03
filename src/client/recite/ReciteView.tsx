@@ -8,6 +8,8 @@ type ReciteRoute =
 
 interface ReciteViewProps {
   onBack: () => void;
+  /** Lets the app hide the site footer while the fixed answer bar is on screen. */
+  onSessionChange?: (active: boolean) => void;
 }
 
 /**
@@ -17,7 +19,7 @@ interface ReciteViewProps {
  * renderer and the recitation views are only downloaded when a signed-in user
  * actually opens the entry.
  */
-export const ReciteView: React.FC<ReciteViewProps> = ({ onBack }) => {
+export const ReciteView: React.FC<ReciteViewProps> = ({ onBack, onSessionChange }) => {
   const [route, setRoute] = useState<ReciteRoute>({ kind: 'home' });
 
   if (route.kind === 'session') {
@@ -26,17 +28,24 @@ export const ReciteView: React.FC<ReciteViewProps> = ({ onBack }) => {
         key={`${route.subjectId}:${route.chapterId}`}
         subjectId={route.subjectId}
         chapterId={route.chapterId}
-        onExit={() => setRoute({ kind: 'home' })}
+        onExit={() => {
+          setRoute({ kind: 'home' });
+          onSessionChange?.(false);
+        }}
       />
     );
   }
 
   return (
     <ReciteHome
-      onBack={onBack}
-      onStartChapter={(subjectId, chapterId) =>
-        setRoute({ kind: 'session', subjectId, chapterId })
-      }
+      onBack={() => {
+        onSessionChange?.(false);
+        onBack();
+      }}
+      onStartChapter={(subjectId, chapterId) => {
+        setRoute({ kind: 'session', subjectId, chapterId });
+        onSessionChange?.(true);
+      }}
     />
   );
 };

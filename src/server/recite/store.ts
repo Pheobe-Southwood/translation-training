@@ -158,11 +158,17 @@ class ReciteStore {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const existingAttempt = this.db
-        .prepare('SELECT user_id, card_id FROM recite_attempts WHERE id = ?')
-        .get(input.attemptId) as { user_id?: string; card_id?: string } | undefined;
+        .prepare('SELECT user_id, card_id, session_id FROM recite_attempts WHERE id = ?')
+        .get(input.attemptId) as
+        | { user_id?: string; card_id?: string; session_id?: string }
+        | undefined;
 
       if (existingAttempt) {
-        if (existingAttempt.user_id !== userId || existingAttempt.card_id !== input.cardId) {
+        if (
+          existingAttempt.user_id !== userId ||
+          existingAttempt.card_id !== input.cardId ||
+          existingAttempt.session_id !== input.sessionId
+        ) {
           throw new ReciteAttemptConflictError('attemptId is already used by another answer');
         }
         this.db.exec('COMMIT');
@@ -237,6 +243,14 @@ class ReciteStore {
           )
           .run(answeredAt, input.known ? 1 : 0, input.sessionId, userId);
       } else {
+        // sessionId is client-generated. If another account already owns this
+        // id, fail with a conflict instead of leaking a raw UNIQUE constraint.
+        const sessionOwner = this.db
+          .prepare('SELECT user_id FROM recite_sessions WHERE id = ?')
+          .get(input.sessionId) as { user_id?: string } | undefined;
+        if (sessionOwner && sessionOwner.user_id !== userId) {
+          throw new ReciteAttemptConflictError('sessionId is already used by another account');
+        }
         this.db
           .prepare(
             `INSERT INTO recite_sessions (

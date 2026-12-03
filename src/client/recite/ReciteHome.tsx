@@ -106,6 +106,7 @@ export const ReciteHome: React.FC<ReciteHomeProps> = ({ onBack, onStartChapter }
   }, []);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
     void load();
     return () => {
       // Invalidate any in-flight request when the view unmounts.

@@ -98,6 +98,8 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
   }, [subjectId, chapterId, startRound]);
 
   useEffect(() => {
+    // Entering a round from a long chapter list must start at the question top.
+    window.scrollTo({ top: 0, behavior: 'auto' });
     void loadDeck();
     return () => {
       loadSeq.current += 1;
@@ -290,41 +292,55 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {roundUnknown > 0 ? (
-            <button
-              type="button"
-              onClick={handleReviewWrong}
-              className="flex min-h-[52px] items-center justify-center gap-2 bg-swiss-red px-4 py-3 font-mono text-xs font-bold text-white transition-colors hover:bg-rose-700 active:scale-[0.99]"
-            >
-              <Target className="h-4 w-4" />
-              只背本轮没记住的（{roundUnknown} 题）
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleReviewWrong}
+                className="flex min-h-[52px] items-center justify-center gap-2 bg-swiss-red px-4 py-3 font-mono text-xs font-bold text-white transition-colors hover:bg-rose-700 active:scale-[0.99]"
+              >
+                <Target className="h-4 w-4" />
+                只背本轮没记住的（{roundUnknown} 题）
+              </button>
+              <button
+                type="button"
+                onClick={handleRestart}
+                className="flex min-h-[52px] items-center justify-center gap-2 border-2 border-swiss-black bg-white px-4 py-3 font-mono text-xs font-bold text-swiss-black transition-colors hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+              >
+                <RotateCcw className="h-4 w-4" />
+                再背一轮全部
+              </button>
+            </>
           ) : (
-            <button
-              type="button"
-              onClick={handleRestart}
-              className="flex min-h-[52px] items-center justify-center gap-2 bg-swiss-red px-4 py-3 font-mono text-xs font-bold text-white transition-colors hover:bg-rose-700 active:scale-[0.99]"
-            >
-              <RotateCcw className="h-4 w-4" />
-              再背一轮
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleRestart}
+                className="flex min-h-[52px] items-center justify-center gap-2 bg-swiss-red px-4 py-3 font-mono text-xs font-bold text-white transition-colors hover:bg-rose-700 active:scale-[0.99]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                再背一轮
+              </button>
+              <button
+                type="button"
+                onClick={onExit}
+                className="flex min-h-[52px] items-center justify-center gap-2 border-2 border-swiss-black bg-white px-4 py-3 font-mono text-xs font-bold text-swiss-black transition-colors hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                返回章节列表
+              </button>
+            </>
           )}
-          <button
-            type="button"
-            onClick={handleRestart}
-            className="flex min-h-[52px] items-center justify-center gap-2 border-2 border-swiss-black bg-white px-4 py-3 font-mono text-xs font-bold text-swiss-black transition-colors hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
-          >
-            <RotateCcw className="h-4 w-4" />
-            {roundUnknown > 0 ? '再背一轮全部' : '再来一轮'}
-          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onExit}
-          className="w-full py-2 text-center font-mono text-[11px] text-zinc-500 underline underline-offset-4 hover:text-swiss-red dark:text-zinc-400"
-        >
-          返回章节列表
-        </button>
+        {roundUnknown > 0 && (
+          <button
+            type="button"
+            onClick={onExit}
+            className="w-full py-2 text-center font-mono text-[11px] text-zinc-500 underline underline-offset-4 hover:text-swiss-red dark:text-zinc-400"
+          >
+            返回章节列表
+          </button>
+        )}
       </div>
     );
   }
@@ -349,7 +365,7 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
   const progress = total > 0 ? Math.round(((index + 1) / total) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-3xl px-3 pb-36 pt-4 sm:px-6 sm:pb-40 sm:pt-6">
+    <div className="mx-auto min-h-[calc(100vh_-_3.5rem)] min-h-[calc(100dvh_-_3.5rem)] max-w-3xl px-3 pb-36 pt-4 sm:min-h-[calc(100vh_-_4rem)] sm:min-h-[calc(100dvh_-_4rem)] sm:px-6 sm:pb-40 sm:pt-6">
       {/* Session top bar */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <button
@@ -366,7 +382,7 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
       </div>
 
       <div className="mb-4">
-        <div className="mb-1.5 flex items-center justify-between gap-2 font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
           <span>PROGRESS // 本轮进度</span>
           <span>
             已答 {answered} · 知道 {roundKnown} · 不知道 {roundUnknown}
@@ -397,7 +413,7 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
 
         <div className="mb-3 flex items-start gap-2">
           <span className="mt-1 h-7 w-1.5 shrink-0 bg-swiss-red" />
-          <h1 className="text-[26px] font-black leading-tight tracking-tight text-swiss-black sm:text-3xl dark:text-zinc-100">
+          <h1 className="text-balance break-words text-[22px] font-black leading-tight tracking-tight text-swiss-black sm:text-3xl dark:text-zinc-100">
             {currentCard.title}
           </h1>
         </div>
@@ -439,6 +455,9 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
           </div>
 
           <MathContent text={answer.answer} />
+          <p className="mt-2 font-mono text-[9px] text-zinc-400 dark:text-zinc-500 sm:hidden">
+            长公式可左右滑动查看 →
+          </p>
 
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-zinc-100 pt-3 font-mono text-[10px] text-zinc-400 dark:border-zinc-800 dark:text-zinc-500">
             <span>本题累计：答 {answer.cardState.attempts} 次</span>

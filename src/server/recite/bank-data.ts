@@ -130,6 +130,14 @@ na_1, & r=1.
 $$S=\frac{a_1}{1-r}.$$
 > 注意：从 $0$ 到 $n$ 求和共有 $n+1$ 项。`
   ),
+  card(
+    'ss-math-euler',
+    '欧拉公式与三角—指数互化',
+    r`$$\mathrm{e}^{j\theta}=\cos\theta+j\sin\theta$$
+$$\cos\theta=\frac{\mathrm{e}^{j\theta}+\mathrm{e}^{-j\theta}}{2},\qquad
+\sin\theta=\frac{\mathrm{e}^{j\theta}-\mathrm{e}^{-j\theta}}{2j}$$
+- 由此可把正余弦写成复指数，便于频域运算。`
+  ),
 ];
 
 // --- 02 能量与功率 ---------------------------------------------------------
@@ -467,7 +475,9 @@ $$y(t)=y_{\text{free}}(t)+y_{\text{forced}}(t).$$
 - 零输入响应 $y_{zi}$：仅由初始状态产生，激励为零。
 - 零状态响应 $y_{zs}$：仅由激励产生，初始状态为零。
 - 自由响应对应齐次解，由系统极点决定。
-- 强迫响应对应特解，由激励形式决定。`
+- 强迫响应对应特解，由激励形式决定。
+- 零状态响应等于激励与冲激响应的卷积：
+$$y_{zs}(t)=f(t)*h(t),\qquad y_{zs}(n)=f(n)*h(n).$$`
   ),
   card(
     'ss-time-steady-transient',
@@ -1306,7 +1316,7 @@ export const SIGNALS_RECITE_SUBJECT: ReciteSubjectContent = {
   examLabel: '考研专业课 / 期末复习',
   status: 'available',
   sourceNote:
-    '本模块公式与结论依据公开《信号与系统公式总结》及教材通用结果整理，仅供个人背诵自测；如涉版权请联系站点邮箱删除。',
+    '本模块公式与结论依据公开《信号与系统公式总结》（B站：风中醉风）及教材通用结果整理，仅供个人背诵自测；如涉版权请联系站点邮箱删除。',
   chapters: SIGNALS_RECITE_CHAPTERS,
 };
 

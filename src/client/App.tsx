@@ -61,6 +61,8 @@ export const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<
     'home' | 'solo' | 'pvp-lobby' | 'pvp-match' | 'history' | 'recite'
   >('home');
+  /** A recitation round is focused mobile work: hide the site footer behind its fixed action bar. */
+  const [reciteSessionActive, setReciteSessionActive] = useState(false);
   /**
    * Canonical paper id (`2024-translation`, `2004-cloze`, `2004-reading-2`).
    * A year alone is no longer unique now that one year has several papers.
@@ -92,6 +94,11 @@ export const App: React.FC = () => {
   const [initialRoomCode, setInitialRoomCode] = useState<string | undefined>();
   const [initialSpectate, setInitialSpectate] = useState<boolean>(false);
   const [autoJoinRoom, setAutoJoinRoom] = useState(false);
+
+  // Leaving the recitation session (header/back/logout) must restore the footer.
+  useEffect(() => {
+    if (currentView !== 'recite') setReciteSessionActive(false);
+  }, [currentView]);
 
   // Check auth on mount
   useEffect(() => {
@@ -347,14 +354,17 @@ export const App: React.FC = () => {
               </div>
             }
           >
-            <ReciteView onBack={() => setCurrentView('home')} />
+            <ReciteView
+              onBack={() => setCurrentView('home')}
+              onSessionChange={setReciteSessionActive}
+            />
           </Suspense>
         )}
           </>
         )}
       </main>
 
-      <SiteFooter />
+      {!reciteSessionActive && <SiteFooter />}
     </div>
   );
 };
