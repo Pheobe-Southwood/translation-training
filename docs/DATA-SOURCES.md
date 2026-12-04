@@ -263,7 +263,7 @@ personal study are used. See also `public/legal/copyright.html`.
 
 ## Recitation bank (知识点背诵)
 
-The recitation bank has two subjects.
+The recitation bank has three subjects.
 
 - `信号与系统` (`src/server/recite/bank-data.ts`) was compiled from the
   《信号与系统公式总结》 handout supplied for this project (25 pages, Bilibili
@@ -277,8 +277,19 @@ The recitation bank has two subjects.
   point per card and regrouped into 15 thematic chapters; formula-heavy answers
   are rewritten in KaTeX/plain text, while the remaining answers are condensed
   from the handout. The PDF itself is not redistributed.
+- `DSP` (`src/server/recite/bank-dsp.ts`) was compiled from five PDFs supplied
+  for this project: four handwritten notes — `DFS 笔记` (8 pages),
+  `离散时间傅里叶变换（DTFT） 笔记` (29 pages), `匹配滤波器 笔记` (5 pages)
+  and `FIR系统和IIR系统 笔记` (5 pages), whose watermark credits Bilibili /
+  微信公众号「风中醉风」— plus the printed `2027芝麻801考研dsp补充讲义`
+  (39 pages, 芝麻研行). The handwritten pages have no usable text layer, so
+  formulas were transcribed from rendered page images and cross-checked against
+  the printed lecture where the two overlap. The bank keeps concepts,
+  properties, formulas and design conclusions (no long derivations or worked
+  examples), deduplicates repeated material, and groups it into 11 chapters /
+  130 cards. The PDFs are not redistributed.
 
-Access date: 2026-12-04 for the bio bank (signals bank: 2026-12-03). The original
-PDFs are kept out of git; only the curated knowledge-point cards are committed.
-The app displays the attribution in the module footer and uses the content for
-non-commercial personal memorisation.
+Access date: 2026-12-04 for the bio and DSP banks (signals bank: 2026-12-03).
+The original PDFs are kept out of git; only the curated knowledge-point cards
+are committed. The app displays the attribution in the module footer and uses
+the content for non-commercial personal memorisation.

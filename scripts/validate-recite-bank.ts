@@ -4,7 +4,7 @@ import { validateReciteBank } from '../src/server/recite/validate.js';
 import type { ReciteCardContent } from '../src/shared/recite.js';
 
 /**
- * CI validator for the recitation banks (信号与系统 and 801 生物电子学).
+ * CI validator for the recitation banks (信号与系统, 801 生物电子学 and DSP).
  *
  * Structural rules live in `src/server/recite/validate.ts` so the runtime and
  * CI enforce the same contract. This script adds the part the runtime should
@@ -87,6 +87,18 @@ if (!bio) {
   const bioCards = bio.chapters.reduce((total, chapter) => total + chapter.cards.length, 0);
   if (bioCards !== 270) {
     errors.push(`biomedical-electronics: expected 270 cards, got ${bioCards}`);
+  }
+}
+const dsp = available.find((subject) => subject.id === 'dsp');
+if (!dsp) {
+  errors.push('dsp subject is missing');
+} else {
+  if (dsp.chapters.length !== 11) {
+    errors.push(`dsp: expected 11 chapters, got ${dsp.chapters.length}`);
+  }
+  const dspCards = dsp.chapters.reduce((total, chapter) => total + chapter.cards.length, 0);
+  if (dspCards !== 130) {
+    errors.push(`dsp: expected 130 cards, got ${dspCards}`);
   }
 }
 for (const chapter of chapters) {

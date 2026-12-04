@@ -3,7 +3,7 @@
  * End-to-end checks for the 知识点背诵 module.
  *
  * Two layers:
- *  1. API: auth gate, both subjects (including 270 bio points), subject/chapter/deck
+ *  1. API: auth gate, all subjects (including 270 bio and 130 DSP points), subject/chapter/deck
  *     projection, answer recording, correction to “不知道”, idempotent retries,
  *     stats, session finish, per-user isolation.
  *  2. Mobile UI (Playwright): the signed-in homepage entry leads to the mobile
@@ -87,6 +87,11 @@ async function apiFlow() {
   assert(bio && bio.status === 'available', 'biomedical-electronics subject should be available');
   assert.strictEqual(bio.cardCount, 270, `bio subject should keep all 270 source points, got ${bio.cardCount}`);
   assert.strictEqual(bio.chapterCount, 15, `bio subject should have 15 chapters, got ${bio.chapterCount}`);
+
+  const dsp = subjects.find((item) => item.id === 'dsp');
+  assert(dsp && dsp.status === 'available', 'dsp subject should be available');
+  assert.strictEqual(dsp.cardCount, 130, `dsp subject should keep all 130 source points, got ${dsp.cardCount}`);
+  assert.strictEqual(dsp.chapterCount, 11, `dsp subject should have 11 chapters, got ${dsp.chapterCount}`);
 
   const detail = await expectOk(`/api/recite/subjects/${subject.id}`, { token: user.token });
   assert(Array.isArray(detail.chapters) && detail.chapters.length >= 10);
@@ -241,6 +246,23 @@ async function apiFlow() {
   assert.strictEqual(correctedAgain.result.cardState.attempts, 1, 'idempotent correction must not double count');
   assert.strictEqual(correctedAgain.result.cardState.unknownCount, 1);
 
+  const dspDetail = await expectOk(`/api/recite/subjects/${dsp.id}`, { token: user.token });
+  assert.strictEqual(dspDetail.chapters.length, 11);
+  assert.strictEqual(
+    dspDetail.chapters.reduce((total, item) => total + item.cardCount, 0),
+    130,
+    'dsp chapters should add up to 130 cards'
+  );
+  assert(!JSON.stringify(dspDetail).includes('"answer"'), 'dsp detail must not include answers');
+  const dspChapter = dspDetail.chapters[0];
+  const dspDeckPayload = await expectOk(
+    `/api/recite/subjects/${dsp.id}/chapters/${dspChapter.id}/deck`,
+    { token: user.token }
+  );
+  const dspDeck = dspDeckPayload.deck;
+  assert(dspDeck && dspDeck.cards.length === dspChapter.cardCount);
+  assert(!JSON.stringify(dspDeck).includes('"answer"'), 'dsp deck must not include answers');
+
   const foreignCorrection = await api(`/api/recite/answers/${bioAttempt}/mark-unknown`, {
     method: 'POST',
     token: other.token,
@@ -329,6 +351,17 @@ async function uiFlow(user, subject, chapter) {
       'bioelectronics should expose 15 chapters'
     );
     log('bioelectronics subject switch ok');
+
+    // DSP is the third subject; it exposes eleven chapters and no answers.
+    const dspSubject = page.locator('[data-recite-subject="dsp"]').first();
+    await dspSubject.waitFor({ state: 'visible', timeout: 10_000 });
+    await dspSubject.click();
+    await page.locator('[data-recite-chapter^="dsp-"]').first().waitFor({ timeout: 30_000 });
+    assert(
+      (await page.locator('[data-recite-chapter^="dsp-"]').count()) === 11,
+      'DSP should expose 11 chapters'
+    );
+    log('DSP subject switch ok');
     await page.locator('[data-recite-subject="signals-systems"]').first().click();
     await page.locator(`[data-recite-chapter="${chapter.id}"]`).first().waitFor({ timeout: 30_000 });
 

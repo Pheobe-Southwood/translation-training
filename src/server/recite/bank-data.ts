@@ -4,9 +4,10 @@ import type {
   ReciteCardContent,
 } from '../../shared/recite.js';
 import { BIOELECTRONICS_RECITE_SUBJECT } from './bank-bio.js';
+import { DSP_RECITE_SUBJECT } from './bank-dsp.js';
 
 /**
- * 知识点背诵内容库（信号与系统）。
+ * 知识点背诵内容库（信号与系统；同时汇总其他科目）。
  *
  * Content rules:
  *  - `title` is the only thing shown before self-assessment; it must be a
@@ -1324,4 +1325,5 @@ export const SIGNALS_RECITE_SUBJECT: ReciteSubjectContent = {
 export const RECITE_BANK: ReciteSubjectContent[] = [
   SIGNALS_RECITE_SUBJECT,
   BIOELECTRONICS_RECITE_SUBJECT,
+  DSP_RECITE_SUBJECT,
 ];

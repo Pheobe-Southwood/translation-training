@@ -48,7 +48,7 @@ jobs:
       - name: Validate cloze/reading passage bank
         run: pnpm validate:passage-bank
 
-      - name: Validate recitation bank (signals + bioelectronics)
+      - name: Validate recitation bank (signals + bioelectronics + DSP)
         run: pnpm validate:recite
 
       - name: Production build
