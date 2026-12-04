@@ -3,7 +3,7 @@
  * End-to-end checks for the 知识点背诵 module.
  *
  * Two layers:
- *  1. API: auth gate, all subjects (including 270 bio and 130 DSP points), subject/chapter/deck
+ *  1. API: auth gate, all subjects (including 270 bio and 132 DSP points), subject/chapter/deck
  *     projection, answer recording, correction to “不知道”, idempotent retries,
  *     stats, session finish, per-user isolation.
  *  2. Mobile UI (Playwright): the signed-in homepage entry leads to the mobile
@@ -90,7 +90,7 @@ async function apiFlow() {
 
   const dsp = subjects.find((item) => item.id === 'dsp');
   assert(dsp && dsp.status === 'available', 'dsp subject should be available');
-  assert.strictEqual(dsp.cardCount, 130, `dsp subject should keep all 130 source points, got ${dsp.cardCount}`);
+  assert.strictEqual(dsp.cardCount, 132, `dsp subject should keep all 132 source points, got ${dsp.cardCount}`);
   assert.strictEqual(dsp.chapterCount, 11, `dsp subject should have 11 chapters, got ${dsp.chapterCount}`);
 
   const detail = await expectOk(`/api/recite/subjects/${subject.id}`, { token: user.token });
@@ -250,8 +250,8 @@ async function apiFlow() {
   assert.strictEqual(dspDetail.chapters.length, 11);
   assert.strictEqual(
     dspDetail.chapters.reduce((total, item) => total + item.cardCount, 0),
-    130,
-    'dsp chapters should add up to 130 cards'
+    132,
+    'dsp chapters should add up to 132 cards'
   );
   assert(!JSON.stringify(dspDetail).includes('"answer"'), 'dsp detail must not include answers');
   const dspChapter = dspDetail.chapters[0];
@@ -362,6 +362,18 @@ async function uiFlow(user, subject, chapter) {
       'DSP should expose 11 chapters'
     );
     log('DSP subject switch ok');
+
+    // Regression: leaving a DSP chapter must return to the DSP subject home,
+    // not silently reset the subject switcher to the first subject.
+    await page.locator('[data-recite-chapter^="dsp-"]').first().click();
+    await page.locator('[data-recite-card]').first().waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByRole('button', { name: '退出', exact: true }).click();
+    await page.locator('[data-recite-chapter^="dsp-"]').first().waitFor({ timeout: 30_000 });
+    assert(
+      (await page.locator('[data-recite-chapter^="dsp-"]').count()) === 11,
+      'leaving a DSP chapter should keep the DSP subject selected'
+    );
+    log('DSP subject preserved after leaving chapter');
     await page.locator('[data-recite-subject="signals-systems"]').first().click();
     await page.locator(`[data-recite-chapter="${chapter.id}"]`).first().waitFor({ timeout: 30_000 });
 

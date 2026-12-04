@@ -3,7 +3,7 @@ import { ReciteHome } from './ReciteHome.js';
 import { ReciteSession } from './ReciteSession.js';
 
 type ReciteRoute =
-  | { kind: 'home' }
+  | { kind: 'home'; subjectId?: string }
   | { kind: 'session'; subjectId: string; chapterId: string };
 
 interface ReciteViewProps {
@@ -29,7 +29,7 @@ export const ReciteView: React.FC<ReciteViewProps> = ({ onBack, onSessionChange 
         subjectId={route.subjectId}
         chapterId={route.chapterId}
         onExit={() => {
-          setRoute({ kind: 'home' });
+          setRoute({ kind: 'home', subjectId: route.subjectId });
           onSessionChange?.(false);
         }}
       />
@@ -38,6 +38,7 @@ export const ReciteView: React.FC<ReciteViewProps> = ({ onBack, onSessionChange 
 
   return (
     <ReciteHome
+      initialSubjectId={route.subjectId}
       onBack={() => {
         onSessionChange?.(false);
         onBack();

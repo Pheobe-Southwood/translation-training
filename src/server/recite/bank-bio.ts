@@ -732,7 +732,7 @@ $$C=\frac{\varepsilon_0\varepsilon_r S}{d},$$
   card(
     'bio-capacitive-03',
     '电容式传感器的分类',
-    r`按被测量变化分为：
+    r`按被测量的变化方式（即改变电容的哪一个参数）分为：
 - 变极距型：改变 $d$，灵敏度高但非线性较明显。
 - 变面积型：改变 $S$，线性较好，灵敏度较低。
 - 变介电常数型：改变 $\varepsilon_r$，常用于液位、湿度、厚度测量。`
@@ -770,7 +770,8 @@ $$K=\frac{\Delta C}{\Delta d}\approx\frac{2C_0}{d_0},$$
     '变面积型电容传感器的电容相对变化量、灵敏度',
     r`变面积型电容传感器：
 $$C=\frac{\varepsilon S}{d}=\frac{\varepsilon b(a-\Delta x)}{d},$$
-$$\frac{\Delta C}{C_0}=-\frac{\Delta x}{a},\qquad K=\frac{\Delta C}{\Delta x}=-\frac{\varepsilon b}{d}.$$
+设位移使电容减小，定义 $\Delta C=C_0-C$，则
+$$\frac{\Delta C}{C_0}=\frac{\Delta x}{a},\qquad K=\frac{\Delta C}{\Delta x}=\frac{\varepsilon b}{d}.$$
 输出与位移近似线性。`
   ),
   card(
@@ -792,9 +793,11 @@ $$\frac{\Delta C}{C_0}=-\frac{\Delta x}{a},\qquad K=\frac{\Delta C}{\Delta x}=-\
   card(
     'bio-capacitive-12',
     '交流分析、输出电压',
-    r`差动电容接成交流电桥，输出近似为
-$$U_o\approx\frac{U_{in}}{2}\frac{\Delta C}{C_0}.$$
-输出幅值与电容变化量成正比，相位反映变化方向；需用相敏检波判断方向。`
+    r`差动电容接成交流电桥。设动极板位移为 $x$、初始极距为 $\delta_0$，输出近似为
+$$U_o\approx\frac{U_{in}}{2}\frac{x}{\delta_0}.$$
+若用两电容之差 $\Delta C=C_1-C_2$ 表示，因 $\Delta C/C_0\approx2x/\delta_0$，故
+$$U_o\approx\frac{U_{in}}{4}\frac{\Delta C}{C_0}.$$
+输出幅值与位移成正比，相位反映变化方向；需用相敏检波判断方向。`
   ),
   card(
     'bio-capacitive-13',
@@ -860,7 +863,7 @@ $$L\approx\frac{\mu_0A_0W^2}{2\delta},$$
 $$L=\frac{L_0}{1-x/\delta_0},\qquad
 \frac{\Delta L}{L_0}\approx\frac{x}{\delta_0},\qquad
 K_0=\frac{\Delta L}{x}\approx\frac{L_0}{\delta_0}.$$
-小位移时近似线性；常取 $|x/\delta_0|\le0.1$。灵敏度与初始气隙长度成反比。`
+小位移时近似线性；常取 $|x/\delta_0|\le0.1$。灵敏度与初始气隙长度的平方成反比。`
   ),
   card(
     'bio-inductive-09',
@@ -1016,7 +1019,7 @@ $\alpha\Delta T$ 为敏感栅自身电阻随温度变化引起的误差，$G(\be
     'bio-bridge-05',
     '电阻应变片的温度补偿',
     r`温度补偿常用方法：
-- 桥路补偿：用工作片与补偿片接成半桥差动，使温度引起的电阻变化相互抵消。
+- 桥路补偿：工作片与补偿片接入相邻桥臂（半桥补偿），使温度引起的电阻变化相互抵消。
 - 应变片自补偿：选用温度系数与试件匹配的敏感栅材料。
 - 电路补偿：热敏电阻网络、串联/并联电阻等。
 - 保持环境温度稳定或进行温度标定修正。`
@@ -1029,7 +1032,7 @@ $$Z_R=R,\qquad Z_L=j\omega L,\qquad
 Z_C=\frac{1}{j\omega C}.$$
 平衡条件为
 $$Z_1Z_4=Z_2Z_3,$$
-即幅值和相位同时满足；因此交流电桥通常需要可调电阻和可调电抗两个调节量。`
+即幅值和相位同时满足；因此交流电桥通常需要可调电阻和可调电抗两个调节量。交流激励还可避免直流放大器零漂的影响。`
   ),
   card(
     'bio-bridge-07',

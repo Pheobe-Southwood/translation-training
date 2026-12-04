@@ -429,8 +429,8 @@ $$\mathrm{e}^{\alpha t}\left[
   card(
     'ss-time-impulse-matching',
     '冲激函数匹配法',
-    r`若激励不含冲激及其各阶导数，则
-$$y(0_+)=y(0_-).$$
+    r`若激励不含冲激及其各阶导数，则输出及其直到 $n-1$ 阶导数连续：
+$$y^{(i)}(0_+)=y^{(i)}(0_-),\quad i=0,1,\dots,n-1.$$
 若激励含冲激，设最高阶导数中含有冲激及其导数项，例如
 $$y^{(n)}(t)=a\delta'(t)+b\delta(t)+c\Delta u(t)+\cdots$$
 把假设代入原方程，比较等式两端 $\delta(t)$、$\delta'(t)$ 等各项系数，确定 $a,b,c$，从而求出 $0_+$ 初始值。
@@ -724,6 +724,8 @@ $$f^*(t)\leftrightarrow F^*(-\omega)$$
 $$F(-\omega)=F^*(\omega)$$
 - 实信号：幅度谱为偶函数，相位谱为奇函数。
 - 实偶信号 ↔ 实偶频谱；实奇信号 ↔ 虚奇频谱。
+- 纯虚信号：频谱实部为奇函数、虚部为偶函数；幅度谱为偶函数，相位谱非奇非偶。
+- 虚偶信号 ↔ 虚偶频谱；虚奇信号 ↔ 实奇频谱。
 - $f_e(t)\leftrightarrow \operatorname{Re}[F(\omega)]$，$f_o(t)\leftrightarrow j\operatorname{Im}[F(\omega)]$。`
   ),
   card(
@@ -874,6 +876,12 @@ $$F(s)=\int_{-\infty}^{\infty}f(t)\mathrm{e}^{-st}\,\mathrm{d}t$$
 > 收敛域至少是两者收敛域的交集。`
   ),
   card(
+    'ss-laplace-conjugate',
+    '拉氏变换的共轭性质',
+    r`$$f^*(t)\leftrightarrow F^*(s^*)$$
+即共轭信号的拉氏变换等于原变换取共轭并把 $s$ 换成 $s^*$；收敛域也相应取共轭。`
+  ),
+  card(
     'ss-laplace-time-derivative',
     '拉氏变换的时域微分',
     r`单边：
@@ -882,7 +890,7 @@ $$\frac{\mathrm{d}^2f(t)}{\mathrm{d}t^2}\leftrightarrow s^2F(s)-sf(0_-)-f'(0_-)$
 双边：
 $$\frac{\mathrm{d}f(t)}{\mathrm{d}t}\leftrightarrow sF(s),\qquad
 \frac{\mathrm{d}^2f(t)}{\mathrm{d}t^2}\leftrightarrow s^2F(s)$$
-> 单边变换要逐项补入 $0_-$ 初始值。`
+> 微分可能改变收敛域；单边变换还要逐项补入 $0_-$ 初始值。`
   ),
   card(
     'ss-laplace-time-integral',
@@ -892,7 +900,7 @@ $$\int_{-\infty}^{t}f(\tau)\,\mathrm{d}\tau
 \leftrightarrow \frac{F(s)}{s}+\frac{\int_{-\infty}^{0_-}f(\tau)\,\mathrm{d}\tau}{s}$$
 双边：
 $$\int_{-\infty}^{t}f(\tau)\,\mathrm{d}\tau\leftrightarrow \frac{F(s)}{s}$$
-> 若积分从 $0_-$ 开始，单边公式的附加项为零。`
+> 积分可能改变收敛域；若积分从 $0_-$ 开始，单边公式的附加项为零。`
   ),
   card(
     'ss-laplace-time-shift',
@@ -962,7 +970,8 @@ $$\cos(\omega_0t)u(t)\leftrightarrow \frac{s}{s^2+\omega_0^2}$$
 $$t\sin(\omega_0t)u(t)\leftrightarrow
 \frac{2\omega_0s}{(s^2+\omega_0^2)^2}$$
 $$t\cos(\omega_0t)u(t)\leftrightarrow
-\frac{s^2-\omega_0^2}{(s^2+\omega_0^2)^2}$$`
+\frac{s^2-\omega_0^2}{(s^2+\omega_0^2)^2}$$
+> 以上均为因果信号，收敛域为 $\operatorname{Re}[s]>0$。`
   ),
   card(
     'ss-laplace-pairs-train',
@@ -980,7 +989,10 @@ $$F(\omega)=\left.F(s)\right|_{s=j\omega}.$$
 - 有极点位于虚轴且均为一阶极点，其余在左半平面：
 $$F(\omega)=\left.F(s)\right|_{s=j\omega}
 +\sum_{n=1}^{N}K_n\pi\delta(\omega-\omega_n),$$
-其中 $\pm j\omega_n$ 为虚轴极点，$K_n$ 为对应部分分式系数。`
+其中 $\pm j\omega_n$ 为虚轴极点，$K_n$ 为对应部分分式系数。
+- 若虚轴上有 $k$ 重极点（$k\ge2$），设对应部分分式系数为 $K_0$：
+$$F(\omega)=\left.F(s)\right|_{s=j\omega}
++\frac{K_0\pi j^{k-1}}{(k-1)!}\delta^{(k-1)}(\omega-\omega_0).$$`
   ),
   card(
     'ss-laplace-circuit-models',
@@ -1125,7 +1137,8 @@ $$\cos(\omega_0n)u(n)\leftrightarrow
 \frac{z^2-z\cos\omega_0}{z^2-2z\cos\omega_0+1}\quad(|z|>1)$$
 $$\sin\left(\frac{\pi}{2}n\right)u(n)\leftrightarrow \frac{z}{z^2+1},
 \qquad
-\cos\left(\frac{\pi}{2}n\right)u(n)\leftrightarrow \frac{z^2}{z^2+1}$$`
+\cos\left(\frac{\pi}{2}n\right)u(n)\leftrightarrow \frac{z^2}{z^2+1}
+\quad(|z|>1)$$`
   ),
   card(
     'ss-z-pairs-damped-negative',
@@ -1137,7 +1150,7 @@ $$a^n\cos(\omega_0n)u(n)\leftrightarrow
 $$u(-n)\leftrightarrow \frac{1}{1-z}\quad(|z|<1)$$
 $$-u(-n-1)\leftrightarrow \frac{z}{z-1}\quad(|z|<1)$$
 $$-nu(-n-1)\leftrightarrow \frac{z}{(z-1)^2}\quad(|z|<1)$$
-> $f(n)u(n)$ 与 $-f(-n)u(-n-1)$ 的 z 变换结果可能相同，但收敛域相反。`
+> 时间反转：若 $f(n)u(n)\leftrightarrow F(z)$（$|z|>R$），则 $f(-n)u(-n)\leftrightarrow F(1/z)$（$|z|<1/R$）。`
   ),
   card(
     'ss-z-plane-map',
@@ -1242,9 +1255,11 @@ $$R(s)=C(sI-A)^{-1}\lambda(0_-)
     'ss-system-state-continuous-time',
     '连续系统状态方程的时域解',
     r`对上式取拉氏逆变换：
+$$\lambda(t)=\mathcal{L}^{-1}\left[(sI-A)^{-1}\lambda(0_-)\right]
++\mathrm{e}^{At}B*e(t)$$
+$$r(t)=C\lambda_{zi}(t)+\left[C\mathrm{e}^{At}B+D\delta(t)\right]*e(t)$$
 - 零输入项由状态转移矩阵 $\mathrm{e}^{At}$ 作用于初始状态。
-- 零状态项为 $\mathrm{e}^{At}B$ 与 $e(t)$ 的卷积。
-输出方程再左乘 $C$ 并加上 $De(t)$。
+- 零状态项为 $\mathrm{e}^{At}B$ 与 $e(t)$ 的卷积，输出再左乘 $C$ 并加上 $De(t)$。
 > 先求 $(sI-A)^{-1}$，再做逆变换通常比直接求矩阵指数更清晰。`
   ),
   card(
@@ -1270,7 +1285,8 @@ $$Y(z)=C(zI-A)^{-1}z\lambda(0)
     '离散系统的状态转移矩阵',
     r`$$\Phi(z)=(zI-A)^{-1}z$$
 $$A^n=\mathcal{Z}^{-1}\left[(zI-A)^{-1}z\right]
-=\mathcal{Z}^{-1}\left[(I-z^{-1}A)^{-1}\right]$$`
+=\mathcal{Z}^{-1}\left[(I-z^{-1}A)^{-1}\right]$$
+$$A^{n-1}u(n-1)=\mathcal{Z}^{-1}\left[(zI-A)^{-1}\right]$$`
   ),
   card(
     'ss-system-function-s',

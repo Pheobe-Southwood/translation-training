@@ -270,6 +270,7 @@ The recitation bank has three subjects.
   author credit in the source PDF: 风中醉风) plus standard textbook results.
   The handout is a study aid that summarises formulas; the bank rewrites the
   cues/answers in original wording and does not redistribute the PDF itself.
+  The bank currently has 11 chapters / 138 cards.
 - `生物电子学` (`src/server/recite/bank-bio.ts`) was compiled from the
   《801 生物电子学部分考点总结（填空版）》 handout supplied for this project
   (75 pages, 芝麻研途, 2027 清华生物医学工程考研初试). The source lists 270
@@ -287,7 +288,7 @@ The recitation bank has three subjects.
   the printed lecture where the two overlap. The bank keeps concepts,
   properties, formulas and design conclusions (no long derivations or worked
   examples), deduplicates repeated material, and groups it into 11 chapters /
-  130 cards. The PDFs are not redistributed.
+  132 cards. The PDFs are not redistributed.
 
 Access date: 2026-12-04 for the bio and DSP banks (signals bank: 2026-12-03).
 The original PDFs are kept out of git; only the curated knowledge-point cards

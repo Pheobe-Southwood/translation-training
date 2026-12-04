@@ -97,8 +97,8 @@ if (!dsp) {
     errors.push(`dsp: expected 11 chapters, got ${dsp.chapters.length}`);
   }
   const dspCards = dsp.chapters.reduce((total, chapter) => total + chapter.cards.length, 0);
-  if (dspCards !== 130) {
-    errors.push(`dsp: expected 130 cards, got ${dspCards}`);
+  if (dspCards !== 132) {
+    errors.push(`dsp: expected 132 cards, got ${dspCards}`);
   }
 }
 for (const chapter of chapters) {

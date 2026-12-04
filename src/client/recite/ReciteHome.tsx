@@ -17,6 +17,8 @@ import { fetchSubjectDetail, fetchSubjects } from './api.js';
 import { formatDateTime, formatPercent, formatShortDate } from './format.js';
 
 interface ReciteHomeProps {
+  /** Subject to reopen after leaving a chapter; falls back to the first available. */
+  initialSubjectId?: string;
   onBack: () => void;
   onStartChapter: (subjectId: string, chapterId: string) => void;
 }
@@ -52,7 +54,11 @@ function StatTile({
   );
 }
 
-export const ReciteHome: React.FC<ReciteHomeProps> = ({ onBack, onStartChapter }) => {
+export const ReciteHome: React.FC<ReciteHomeProps> = ({
+  initialSubjectId,
+  onBack,
+  onStartChapter,
+}) => {
   const [subjects, setSubjects] = useState<ReciteSubjectSummary[]>([]);
   const [activeSubjectId, setActiveSubjectId] = useState('');
   const [detail, setDetail] = useState<ReciteSubjectDetail | null>(null);
@@ -77,7 +83,7 @@ export const ReciteHome: React.FC<ReciteHomeProps> = ({ onBack, onStartChapter }
     }
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (preferredSubjectId?: string) => {
     const seq = ++loadSeq.current;
     setLoading(true);
     setError('');
@@ -85,7 +91,13 @@ export const ReciteHome: React.FC<ReciteHomeProps> = ({ onBack, onStartChapter }
       const nextSubjects = await fetchSubjects();
       if (seq !== loadSeq.current) return;
       setSubjects(nextSubjects);
+      const preferred = preferredSubjectId
+        ? nextSubjects.find(
+            (item) => item.id === preferredSubjectId && item.status === 'available'
+          )
+        : undefined;
       const firstAvailable =
+        preferred ??
         nextSubjects.find((subject) => subject.status === 'available') ??
         nextSubjects.find((subject) => subject.status === 'coming-soon');
       if (!firstAvailable) {
@@ -107,12 +119,12 @@ export const ReciteHome: React.FC<ReciteHomeProps> = ({ onBack, onStartChapter }
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-    void load();
+    void load(initialSubjectId);
     return () => {
       // Invalidate any in-flight request when the view unmounts.
       loadSeq.current += 1;
     };
-  }, [load]);
+  }, [initialSubjectId, load]);
 
   const subject = detail?.subject;
   const stats = subject?.stats;
