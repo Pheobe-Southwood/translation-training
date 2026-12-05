@@ -517,6 +517,8 @@ async function uiFlow(user, subject, chapter) {
 
     // The answer renderer must show the source diagram only after the answer
     // is revealed, and the image must actually load from the local public path.
+    // This session has answered cards, so exiting asks for confirmation.
+    page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: '退出', exact: true }).click();
     await page.locator('[data-recite-chapter="convolution"]').first().waitFor({ timeout: 30_000 });
     await page.locator('[data-recite-chapter="convolution"]').first().click();
