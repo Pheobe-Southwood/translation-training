@@ -306,6 +306,95 @@ async function apiFlow() {
   });
   assert.strictEqual(invalidKnown.response.status, 400);
 
+  // Figures travel only with a revealed answer. The deck projection must stay
+  // image-free, and the answer projection must give the client a safe local
+  // asset path plus alt text for accessibility.
+  const figureChapter = detail.chapters.find((item) => item.id === 'convolution');
+  assert(figureChapter, 'signals convolution chapter should exist');
+  const figureDeckPayload = await expectOk(
+    `/api/recite/subjects/${subject.id}/chapters/${figureChapter.id}/deck`,
+    { token: user.token }
+  );
+  const figureDeck = figureDeckPayload.deck;
+  assert(!JSON.stringify(figureDeck).includes('/recite/'), 'deck payload must not include figure paths');
+  const figureCard = figureDeck.cards.find((item) => item.id === 'ss-convolution-rectangles');
+  assert(figureCard, 'convolution rectangle card should exist');
+  const figureAnswer = await expectOk('/api/recite/answers', {
+    method: 'POST',
+    token: user.token,
+    body: JSON.stringify({
+      subjectId: subject.id,
+      cardId: figureCard.id,
+      attemptId: newId(),
+      sessionId: newId(),
+      known: true,
+    }),
+  });
+  const figureResult = figureAnswer.result;
+  assert(Array.isArray(figureResult.figures) && figureResult.figures.length > 0, 'answer must include figures');
+  assert(
+    figureResult.figures.every(
+      (figure) =>
+        typeof figure.src === 'string' &&
+        figure.src.startsWith('/recite/signals/') &&
+        typeof figure.alt === 'string' &&
+        figure.alt.trim().length > 0
+    ),
+    'answer figures should be local paths with alt text'
+  );
+  log('answer figure projection ok');
+
+  // Bioelectronics and DSP have their own figure sets; check both projections
+  // and their local asset prefixes so a regression in one subject cannot hide.
+  const bioFigureChapter = bioDetail.chapters.find((item) => item.id === 'bio-capacitive');
+  assert(bioFigureChapter, 'bio capacitive chapter should exist');
+  const bioFigureDeckPayload = await expectOk(
+    `/api/recite/subjects/${bio.id}/chapters/${bioFigureChapter.id}/deck`,
+    { token: user.token }
+  );
+  const bioFigureCard = bioFigureDeckPayload.deck.cards.find((item) => item.id === 'bio-capacitive-02');
+  assert(bioFigureCard, 'bio capacitive figure card should exist');
+  const bioFigureAnswer = await expectOk('/api/recite/answers', {
+    method: 'POST',
+    token: user.token,
+    body: JSON.stringify({
+      subjectId: bio.id,
+      cardId: bioFigureCard.id,
+      attemptId: newId(),
+      sessionId: newId(),
+      known: true,
+    }),
+  });
+  assert(
+    bioFigureAnswer.result.figures.some((figure) => figure.src.startsWith('/recite/bio/')),
+    'bio answer should carry a local bio figure'
+  );
+
+  const dspFigureChapter = dspDetail.chapters.find((item) => item.id === 'dsp-dtft-basic');
+  assert(dspFigureChapter, 'DSP DTFT chapter should exist');
+  const dspFigureDeckPayload = await expectOk(
+    `/api/recite/subjects/${dsp.id}/chapters/${dspFigureChapter.id}/deck`,
+    { token: user.token }
+  );
+  const dspFigureCard = dspFigureDeckPayload.deck.cards.find((item) => item.id === 'dsp-dtft-basic-02');
+  assert(dspFigureCard, 'DSP periodicity figure card should exist');
+  const dspFigureAnswer = await expectOk('/api/recite/answers', {
+    method: 'POST',
+    token: user.token,
+    body: JSON.stringify({
+      subjectId: dsp.id,
+      cardId: dspFigureCard.id,
+      attemptId: newId(),
+      sessionId: newId(),
+      known: true,
+    }),
+  });
+  assert(
+    dspFigureAnswer.result.figures.some((figure) => figure.src.startsWith('/recite/dsp/')),
+    'DSP answer should carry a local DSP figure'
+  );
+  log('bio and DSP figure projections ok');
+
   log('API flow ok');
   return { user, subject, chapter, deck };
 }
@@ -425,6 +514,57 @@ async function uiFlow(user, subject, chapter) {
     );
     await page.screenshot({ path: path.join(SHOTS, 'recite-05-next-question-mobile.png') });
     log('next question rendered');
+
+    // The answer renderer must show the source diagram only after the answer
+    // is revealed, and the image must actually load from the local public path.
+    await page.getByRole('button', { name: '退出', exact: true }).click();
+    await page.locator('[data-recite-chapter="convolution"]').first().waitFor({ timeout: 30_000 });
+    await page.locator('[data-recite-chapter="convolution"]').first().click();
+
+    const targetCardId = 'ss-convolution-rectangles';
+    let foundFigureCard = false;
+    for (let step = 0; step < 14; step += 1) {
+      const currentCard = page.locator('[data-recite-card]').first();
+      await currentCard.waitFor({ state: 'visible', timeout: 30_000 });
+      const currentId = await currentCard.getAttribute('data-recite-card');
+      if (currentId === targetCardId) {
+        foundFigureCard = true;
+        break;
+      }
+      await page.locator('[data-recite-action="known"]').first().click();
+      const previousId = currentId;
+      await page.getByRole('button', { name: /下一题|完成本轮/ }).click();
+      await page.waitForFunction(
+        (id) => {
+          const current = document.querySelector('[data-recite-card]');
+          return !!current && current.getAttribute('data-recite-card') !== id;
+        },
+        previousId,
+        { timeout: 10_000 }
+      );
+    }
+    assert(foundFigureCard, 'figure-bearing convolution card should be reachable');
+    assert(
+      (await page.locator('[data-recite-figure]').count()) === 0,
+      'figures must not be visible before the answer is revealed'
+    );
+    await page.locator('[data-recite-action="known"]').first().click();
+    const figure = page.locator('[data-recite-figure]').first();
+    await figure.waitFor({ state: 'visible', timeout: 20_000 });
+    await figure.scrollIntoViewIfNeeded();
+    const figureImage = figure.locator('img').first();
+    const figureSource = await figureImage.getAttribute('src');
+    assert(
+      typeof figureSource === 'string' && figureSource.startsWith('/recite/signals/'),
+      `unexpected figure source: ${figureSource}`
+    );
+    await page.waitForFunction(
+      (img) => img.complete && img.naturalWidth > 0,
+      await figureImage.elementHandle(),
+      { timeout: 20_000 }
+    );
+    await page.screenshot({ path: path.join(SHOTS, 'recite-06-figure-mobile.png') });
+    log('answer figure rendered and loaded');
 
     assert(errors.length === 0, `page errors: ${errors.join(' | ')}`);
     await context.close();

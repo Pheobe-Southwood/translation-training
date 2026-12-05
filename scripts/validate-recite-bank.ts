@@ -1,5 +1,8 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import katex from 'katex';
 import { RECITE_BANK } from '../src/server/recite/bank-data.js';
+import { RECITE_FIGURES } from '../src/server/recite/figures.js';
 import { validateReciteBank } from '../src/server/recite/validate.js';
 import type { ReciteCardContent } from '../src/shared/recite.js';
 
@@ -67,6 +70,12 @@ const structuralErrors = validateReciteBank(RECITE_BANK);
 errors.push(...structuralErrors);
 
 const cards = collectCards();
+const cardIds = new Set(cards.map((card) => card.id));
+for (const key of Object.keys(RECITE_FIGURES)) {
+  if (!cardIds.has(key)) {
+    errors.push(`figure map references unknown card id: ${key}`);
+  }
+}
 const chapters = RECITE_BANK.flatMap((subject) => subject.chapters);
 const available = RECITE_BANK.filter((subject) => subject.status === 'available');
 
@@ -109,6 +118,51 @@ for (const chapter of chapters) {
 
 for (const card of cards) checkFormulas(card);
 
+// Figures are served from the existing public directory. A broken path would
+// silently leave a card without its diagram in production, so verify both the
+// shape of the reference and the file on disk in CI.
+const publicDir = path.resolve(process.cwd(), 'public');
+for (const card of cards) {
+  if (!card.figures) continue;
+  if (!Array.isArray(card.figures) || card.figures.length === 0) {
+    errors.push(`${card.id}: figures must be a non-empty array when present`);
+    continue;
+  }
+  if (card.figures.length > 6) {
+    errors.push(`${card.id}: too many figures (${card.figures.length})`);
+  }
+  for (const [index, figure] of card.figures.entries()) {
+    if (!figure.src.startsWith('/recite/') || figure.src.includes('..')) {
+      errors.push(`${card.id}: figure #${index + 1} has an unsafe src: ${figure.src}`);
+      continue;
+    }
+    if (!/^\/recite\/[a-z0-9/_-]+\.(webp|png|jpg|jpeg|svg)$/i.test(figure.src)) {
+      errors.push(`${card.id}: figure #${index + 1} has an unsupported asset path: ${figure.src}`);
+    }
+    if (!figure.alt.trim()) {
+      errors.push(`${card.id}: figure #${index + 1} is missing alt text`);
+    }
+    const file = path.join(publicDir, figure.src.slice(1));
+    if (!fs.existsSync(file)) {
+      errors.push(`${card.id}: figure asset does not exist: ${figure.src}`);
+    }
+  }
+}
+
+const figureCards = cards.filter((card) => card.figures?.length);
+const figureCount = figureCards.reduce((total, card) => total + (card.figures?.length ?? 0), 0);
+for (const subject of available) {
+  const subjectFigures = subject.chapters.reduce(
+    (total, chapter) =>
+      total +
+      chapter.cards.reduce((subtotal, card) => subtotal + (card.figures?.length ?? 0), 0),
+    0
+  );
+  if (subjectFigures === 0) {
+    errors.push(`${subject.id}: available subject has no figures`);
+  }
+}
+
 // Cue titles are what the learner sees before answering: make the rule explicit
 // here as well, so a future edit cannot quietly turn a title into a formula.
 for (const card of cards) {
@@ -133,3 +187,4 @@ const subjectSummary = RECITE_BANK.map(
 
 console.log(`✔ 知识点背诵内容校验通过：${subjectSummary}`);
 console.log(`  共 ${cards.length} 张背诵卡，所有公式均可被 KaTeX 解析。`);
+console.log(`  共 ${figureCount} 幅插图，覆盖 ${figureCards.length} 张背诵卡，所有图片路径均存在。`);

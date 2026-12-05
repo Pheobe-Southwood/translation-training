@@ -9,6 +9,17 @@
 
 export type ReciteSubjectStatus = 'available' | 'coming-soon';
 
+/**
+ * One illustration attached to a revealed answer. `src` is a public path such
+ * as `/recite/signals/convolution-rectangles.webp`; the asset is served by the
+ * same site, never by a third-party host.
+ */
+export interface ReciteFigure {
+  src: string;
+  alt: string;
+  caption?: string;
+}
+
 /** One memorisation card: the cue is the title, the answer is revealed later. */
 export interface ReciteCardContent {
   id: string;
@@ -16,6 +27,8 @@ export interface ReciteCardContent {
   title: string;
   /** Markdown-lite: paragraphs, `- ` bullets, `> ` notes and `$...$` / `$$...$$` math. */
   answer: string;
+  /** Diagrams from the source handout, shown only together with the answer. */
+  figures?: ReciteFigure[];
 }
 
 export interface ReciteChapterContent {
@@ -133,6 +146,8 @@ export interface ReciteAnswerResult {
   attemptId: string;
   cardId: string;
   answer: string;
+  /** Figures are part of the revealed answer, not the deck prompt. */
+  figures: ReciteFigure[];
   cardState: ReciteCardState;
   chapterStats: ReciteStats;
   subjectStats: ReciteStats;

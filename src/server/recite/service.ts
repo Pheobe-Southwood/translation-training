@@ -251,6 +251,7 @@ function buildAnswerResult(
     attemptId,
     cardId: ref.card.id,
     answer: ref.card.answer,
+    figures: ref.card.figures ?? [],
     cardState: cardState(thisCardState),
     chapterStats,
     subjectStats,

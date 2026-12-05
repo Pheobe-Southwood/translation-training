@@ -294,3 +294,20 @@ Access date: 2026-12-04 for the bio and DSP banks (signals bank: 2026-12-03).
 The original PDFs are kept out of git; only the curated knowledge-point cards
 are committed. The app displays the attribution in the module footer and uses
 the content for non-commercial personal memorisation.
+
+### Figures
+
+The figure bank is derived from the same three supplied PDFs. Bioelectronics
+figures are cropped from the handout images (the source figures keep their
+original labels); signals figures are either handout crops or, where the
+handout only has a small/transparent raster, redrawn waveform/spectrum pairs.
+DSP diagrams are a mix of printed-lecture crops and clean redraws of the
+handwritten notes (the handwritten pages have no usable text layer). Redrawn
+figures preserve the source's axes, line positions and labels; they are not
+decorative substitutions. Every figure has an `alt` description and a caption
+with its source figure number where applicable. The bank currently references
+143 figure entries across 124 cards (signals 16 cards / 24 entries, bioelectronics
+55 cards / 62 entries, DSP 53 cards / 57 entries). Assets live in
+`public/recite/{signals,bio,dsp}/`; the source PDFs are not committed and are
+not served by the app. Figures are part of the answer payload and are never
+included in deck prompts.

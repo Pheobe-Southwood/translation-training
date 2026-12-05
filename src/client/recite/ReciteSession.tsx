@@ -18,6 +18,7 @@ import type {
 } from '../../shared/recite.js';
 import { fetchDeck, finishSession, markAnswerUnknown, submitAnswer } from './api.js';
 import { MathContent } from './MathContent.js';
+import { ReciteFigures } from './ReciteFigures.js';
 import { formatPercent } from './format.js';
 
 interface ReciteSessionProps {
@@ -496,6 +497,7 @@ export const ReciteSession: React.FC<ReciteSessionProps> = ({
           </div>
 
           <MathContent text={answer.answer} />
+          <ReciteFigures figures={answer.figures} />
           <p className="mt-2 font-mono text-[9px] text-zinc-400 dark:text-zinc-500 sm:hidden">
             长公式可左右滑动查看 →
           </p>
